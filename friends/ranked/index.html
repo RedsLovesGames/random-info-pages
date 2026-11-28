@@ -350,10 +350,10 @@ body {background:#19172a}
 <script src="../../design-system/appearance.js" defer></script></head>
 <body>
 <div class="noise" aria-hidden="true"></div><div class="ambient-orb orb-one" aria-hidden="true"></div><div class="ambient-orb orb-two" aria-hidden="true"></div>
-<header class="masthead"><a class="brand" href="../" aria-label="Friend Group Hub">R<span>★</span>RIOT</a><div class="header-actions"><span class="status-dot" id="connectionStatus">OFFLINE</span><button type="button" class="icon-button" id="soundButton" title="Toggle sound effects" aria-label="Toggle sound effects">♪</button><button type="button" class="icon-button music-toggle" id="musicButton" title="Spooky music settings" aria-label="Spooky music settings">♫</button></div></header>
+<header class="masthead"><a class="brand" href="../" aria-label="Friend Group Hub">R<span>★</span>RIOT</a><div class="header-actions"><span class="status-dot" id="connectionStatus">OFFLINE</span><button type="button" class="icon-button" id="soundButton" title="Toggle sound effects" aria-label="Toggle sound effects">♪</button><button type="button" class="icon-button music-toggle" id="musicButton" title="Holiday music settings" aria-label="Holiday music settings">♫</button></div></header>
 <aside class="spooky-music-panel" id="spookyMusicPanel" hidden>
-  <div class="music-dock-header"><div><strong>KAHOOT! HALLOWEEN MUSIC</strong><span class="tiny">Official Halloween Lobby Music · plays directly in game</span></div><button type="button" class="icon-button" id="musicClose" aria-label="Close music settings">×</button></div>
-  <label class="spooky-volume-label" for="spookyVolume">Music volume <span id="spookyVolumePercent">32%</span></label><input id="spookyVolume" type="range" min="0" max="100" value="32" aria-label="Spooky soundtrack volume">
+  <div class="music-dock-header"><div><strong>KAHOOT! CHRISTMAS MUSIC</strong><span class="tiny">Official Christmas Lobby Music · plays directly in game</span></div><button type="button" class="icon-button" id="musicClose" aria-label="Close music settings">×</button></div>
+  <label class="spooky-volume-label" for="spookyVolume">Music volume <span id="spookyVolumePercent">32%</span></label><input id="spookyVolume" type="range" min="0" max="100" value="32" aria-label="Holiday soundtrack volume">
   <div class="spooky-music-status" id="spookyMusicStatus">Music enabled · begins after your first click</div>
   <div class="spooky-music-actions"><button type="button" class="btn ghost small" id="spookyPause">TURN MUSIC OFF</button><button type="button" class="btn alt small" id="spookyPlay">PLAY / RESUME</button></div>
   <p class="tiny">The official track is downloaded with the site, plays in a seamless loop, and doesn't use YouTube. Your browser may require a click before sound starts.</p>
@@ -362,7 +362,7 @@ body {background:#19172a}
 <footer class="site-footer"><a href="../">← Friend Group Hub</a><span>25 questions per subject · 3 / 2 / 1 points · 66% similarity credit</span></footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <button type="button" id="testToggle" class="test-corner" aria-label="Open offline Rank Riot test lab" aria-pressed="false" title="Preview all game features without changing real games">TEST</button>
-<script src="spooky-music.js"></script>
+<script src="spooky-music.js?v=christmas-2026"></script>
 <script src="test-lab.js"></script>
 <script>
 /* Rank Riot: original Kahoot-style ranked-choice live game UI.
@@ -393,9 +393,9 @@ body {background:#19172a}
     const btn=$('#musicButton');
     btn.textContent=state.musicEnabled?'♫':'♫̸';
     btn.setAttribute('aria-pressed',String(state.musicEnabled));
-    btn.setAttribute('title',state.musicEnabled?'Spooky soundtrack on · click for settings':'Spooky soundtrack off · click to enable');
+    btn.setAttribute('title',state.musicEnabled?'Holiday soundtrack on · click for settings':'Holiday soundtrack off · click to enable');
     const status=$('#spookyMusicStatus');
-    if(status)status.textContent=state.musicEnabled?'ON · Kahoot! Halloween theme · '+spookyMusic.source:'OFF · click play to resume';
+    if(status)status.textContent=state.musicEnabled?'ON · Kahoot! Christmas theme · '+spookyMusic.source:'OFF · click play to resume';
     const pause=$('#spookyPause');if(pause)pause.disabled=!state.musicEnabled;
   }
   function beginSpookyMusic(){if(state.musicEnabled)spookyMusic.start();}

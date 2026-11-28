@@ -139,12 +139,12 @@ test('Unlimited rounds accept votes indefinitely and automatically reveal after 
   assert.match(app,/function timer\(s\)\{return s\.seconds===0\?/);
   assert.match(app,/s\.stage!=='question'\|\|s\.seconds===0/);
 });
-test('Official spooky Kahoot audio is locally staged, default-on, and plays without YouTube',()=>{
+test('Official Christmas Kahoot audio streams directly, default-on, and plays without YouTube',()=>{
   const music=fs.readFileSync(path.join(dir,'spooky-music.js'),'utf8');
   const workflow=fs.readFileSync(path.join(dir,'../../.github/workflows/pages.yml'),'utf8');
   assert.match(html,/id="spookyMusicPanel"/);
   assert.match(html,/id="musicButton"/);
-  assert.match(html,/src="spooky-music\.js"/);
+  assert.match(html,/src="spooky-music\.js\?v=christmas-2026"/);
   assert.match(html,/id="spookyPlay"/);
   assert.match(html,/id="spookyPause"/);
   assert.match(app,/RankRiotSpookyMusic\(\)/);
@@ -152,11 +152,11 @@ test('Official spooky Kahoot audio is locally staged, default-on, and plays with
   assert.match(app,/pointerdown',beginSpookyMusic/);
   assert.match(app,/keydown',beginSpookyMusic/);
   assert.match(app,/spookyMusic\.setPhase\(snapshot\.stage\)/);
-  assert.match(music,/\.\/music\/kahoot-halloween\.mp3/);
-  assert.match(music,/https:\/\/kahoot\.com\/files\/2022\/10\/Lobby-Music-Halloween-Edition\.mp3/);
+  assert.match(music,/festive-fallback/);
+  assert.match(music,/https:\/\/kahoot\.com\/files\/2022\/12\/kahoot-lobby-tune_christmas_electronic-3\.mp3/);
   assert.match(music,/audio\.loop=true/);
-  assert.match(workflow,/Download Kahoot Halloween lobby music into Rank Riot site/);
-  assert.match(workflow,/music\/kahoot-halloween\.mp3/);
+  assert.match(workflow,/Verify Rank Riot Christmas music player/);
+  assert.match(workflow,/kahoot-lobby-tune_christmas_electronic-3\.mp3/);
   assert.doesNotMatch(html,/youtube\.com\/embed|youtube-nocookie\.com/);
 });
 test('Answer reveals use a six-answer podium with all placements and points',()=>{
@@ -226,7 +226,7 @@ test('Hall of Fame allows public read-only access, rankings, and filters',()=>{
   assert.doesNotMatch(publicAction,/await authorize/);
   assert.match(app,/rpc\('fame',\{\}\)/);
   assert.match(edge,/jsonb_array_elements\(h\.rounds\)/);
-  assert.match(edge,/sum\(\(a\.item->>'sum'\)::int\)/);
+  assert.match(edge,/sum\(\(a\.item->>'sum'\)::numeric\)/);
   assert.match(app,/function fameView\(\)/);
   assert.match(app,/case 'fame'/);
   assert.match(app,/id="fameFilter"/);

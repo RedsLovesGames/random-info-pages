@@ -1,24 +1,16 @@
-/* Rank Riot spooky music. The official Kahoot Halloween MP3 is downloaded
-   during site deployment and played as a native loop. If unavailable,
-   fall back to Kahoot's own hosted URL, then to the original synth loop.
-   Browsers require a click/gesture before sound can begin.
-*/
+/* Rank Riot holiday music. Stream Kahoot's publicly hosted Christmas lobby track; fall back to an original festive synth loop. Playback requires a user gesture. */
 (function(root){
   'use strict';
   root.RankRiotSpookyMusic=function(){
     let context=null,master=null,loop=null,nextTime=0,step=0,enabled=true,volume=.32,phase='home';
-    // This recording is streamed from Kahoot!'s own official public Halloween article.
-    // It is never downloaded, mirrored, or embedded as a video by Rank Riot.
-    // The Pages build downloads a copy under /music/; retain Kahoot's public
-    // source as a fallback if an earlier deployment lacks the local asset.
-    const trackSources=['./music/kahoot-halloween.mp3','https://kahoot.com/files/2022/10/Lobby-Music-Halloween-Edition.mp3'];
+    const trackSources=['https://kahoot.com/files/2022/12/kahoot-lobby-tune_christmas_electronic-3.mp3'];
     let audio=null,sourceIndex=0,remoteFailed=false,activeSource='pending';
-    const bpm=124,beat=60/bpm,stepTime=beat/4;
+    const bpm=126,beat=60/bpm,stepTime=beat/4;
     const note=(midi)=>440*Math.pow(2,(midi-69)/12);
-    const melody=[76,null,79,78,76,73,75,null,76,83,81,null,79,78,75,73,
-                  76,null,79,81,83,81,79,76,75,null,73,75,76,null,71,73];
-    const bass=[45,45,45,45,43,43,43,43,41,41,41,41,40,40,40,40];
-    const ghost=[69,72,76,72,67,72,76,72,65,69,72,69,64,68,71,68];
+    const melody=[76,null,79,81,84,null,81,79,77,null,81,84,86,84,81,null,
+                  76,79,84,null,83,81,79,null,77,81,79,76,74,null,72,null];
+    const bass=[48,48,55,48,53,53,60,53,45,45,52,45,43,43,50,43];
+    const ghost=[60,64,67,72,65,69,72,76,57,60,64,69,55,59,62,67];
     function ctx(){
       if(!context){
         const AC=root.AudioContext||root.webkitAudioContext;if(!AC)return null;
@@ -53,7 +45,7 @@
       const energy=phase==='reveal'?.5:phase==='leaderboard'?.7:phase==='finished'?.78:phase==='question'?1:.9;
       if(beat16===0||beat16===8)percussion(when,.11*energy);
       if(beat16===4||beat16===12)tone(182,when,.065,.045*energy,'square');
-      if(i%2===0)tone(1100+(i%4)*170,when,.03,.008*energy,'triangle');
+      if(i%2===0)tone(1800+(i%4)*250,when,.045,.012*energy,'triangle');
       if(i%4===0){tone(note(bass[bar*4+Math.floor(beat16/4)]),when,.29,.125*energy,'sawtooth');}
       if(i%2===0){tone(note(ghost[(bar*4+Math.floor(beat16/4))%16]+12),when,.12,.018*energy,'sine');}
       if(melody[n]!==null){
@@ -80,7 +72,7 @@
         const ac=ctx();if(!ac)return false;
         await ac.resume();
         if(!loop){nextTime=ac.currentTime+.06;loop=root.setInterval(schedule,70);}
-        activeSource='original-fallback';fade(targetVolume());schedule();return ac.state==='running';
+        activeSource='festive-fallback';fade(targetVolume());schedule();return ac.state==='running';
       }catch{return false}
     }
     async function start(){
@@ -97,15 +89,15 @@
               sourceIndex++;
               audio.src=trackSources[sourceIndex];
               audio.load();
-              audio.play().then(()=>{activeSource=sourceIndex===0?'kahoot-local':'kahoot-official';}).catch(()=>{remoteFailed=true;startGenerated();});
+              audio.play().then(()=>{activeSource='kahoot-official';}).catch(()=>{remoteFailed=true;startGenerated();});
             }else{
-              remoteFailed=true;activeSource='original-fallback';startGenerated();
+              remoteFailed=true;activeSource='festive-fallback';startGenerated();
             }
           });
         }
         audio.volume=targetVolume();
         await audio.play();
-        activeSource=sourceIndex===0?'kahoot-local':'kahoot-official';fade(0);return true;
+        activeSource='kahoot-official';fade(0);return true;
       }catch(e){
         // Some browsers block playback until a user gesture. Do not misidentify
         // this as a broken track and do not evade browser autoplay restrictions.
