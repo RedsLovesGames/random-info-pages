@@ -457,3 +457,12 @@ test('Original mobile game structure and styling remain intact',()=>{
   assert.match(html,/id="app"/);assert.match(html,/id="connectionStatus"/);
   assert.match(css,/\.answer-grid/);assert.match(css,/@media/);
 });
+
+test('live roster supports Cade and preserves existing room rosters',()=>{
+  const source=fs.readFileSync(path.join(dir,'supabase/index.ts'),'utf8');
+  const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+  assert.match(source,/const MEMBERS = \['Tommy','Mike','Jack','Ethan','Rita','Nora','Alex','Doron','Cade'\]/);
+  assert.match(source,/s\.players\.length<roomRoster\(s\)\.length/);
+  assert.match(source,/roomRoster\(s\)\.includes\(name\)/);
+  assert.match(html,/const PEOPLE = \['Tommy','Mike','Jack','Ethan','Rita','Nora','Alex','Doron','Cade'\]/);
+});
