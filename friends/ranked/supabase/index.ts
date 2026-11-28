@@ -3,6 +3,9 @@
  */
 import postgres from 'npm:postgres@3.4.5';
 import { buildAwards } from './awards.mjs';
+import { similarityCredit } from './similarity.mjs';
+const GAMES=['alex','doron','nora','mike'];
+const byGameScores=(by:any)=>Object.fromEntries(GAMES.map(g=>[g,scoreboard(by?.[g]||{})]));
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, {prepare:false,max:2,idle_timeout:8,connect_timeout:8});
 const MEMBERS = ['Tommy','Mike','Jack','Ethan','Rita','Nora','Alex','Doron'];
 const CORS = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'content-type','Cache-Control':'no-store'};
@@ -19,8 +22,13 @@ async function authorize(tx:any,provided:unknown){requireTrue(typeof provided===
 async function source(tx:any,game:string,index:number){return await tx`select author, answer from rankriot_answers where game=${game} and question_index=${index} and length(trim(answer))>0 order by author`;}
 async function questions(tx:any,game:string){return await tx`select question_index,prompt from rankriot_questions where game=${game} order by question_index`;}
 async function setup(tx:any,host:unknown){await authorize(tx,host);const all=await tx`select game,question_index, count(*)::int as total from rankriot_answers where length(trim(answer))>0 group by game,question_index`;
-const games:any={};for(const g of ['alex','doron']){const rows=all.filter((r:any)=>r.game===g);const authors=await tx`select distinct author from rankriot_answers where game=${g} order by author`;games[g]={tab:'Imported Google Forms responses',responses:authors.map((a:any,i:number)=>({row:i+2,identifier:a.author,suggestedName:a.author,filled:rows.filter((r:any)=>r.total>0).length})),mapping:{},perQuestion:Array.from({length:25},(_,i)=>rows.find((r:any)=>r.question_index===i)?.total||0),authors:authors.map((a:any)=>a.author)}}return {people:MEMBERS,games,source:'Preloaded form responses in Supabase; updates can be imported from original Excel/Sheets.'};}
+const games:any={};for(const g of GAMES){const rows=all.filter((r:any)=>r.game===g);const authors=await tx`select distinct author from rankriot_answers where game=${g} order by author`;games[g]={tab:'Imported Google Forms responses',responses:authors.map((a:any,i:number)=>({row:i+2,identifier:a.author,suggestedName:a.author,filled:rows.filter((r:any)=>r.total>0).length})),mapping:{},perQuestion:Array.from({length:25},(_,i)=>rows.find((r:any)=>r.question_index===i)?.total||0),authors:authors.map((a:any)=>a.author)}}return {people:MEMBERS,games,source:'Preloaded form responses in Supabase; updates can be imported from original Excel/Sheets.'};}
 async function settle(tx:any,s:any){if(s.stage!=='question')return;const tally:any=Object.fromEntries(s.options.map((o:any)=>[o.id,{sum:0,first:0,second:0,third:0}]));const seq=sequence(s);for(const [name,vote] of Object.entries(s.votes) as [string,string[]][]){if(!s.players.some((p:any)=>p.name===name))continue;for(let i=0;i<vote.length;i++){const o=s.options.find((o:any)=>o.id===vote[i]);if(!o||o.author===name)continue;const inc=3-i,field=['first','second','third'][i];tally[o.id].sum+=inc;tally[o.id][field]++;s.scores[o.author].sum+=inc;s.scores[o.author][field]++;s.byGame[seq.game][o.author].sum+=inc;s.byGame[seq.game][o.author][field]++;}}
+if(s.scoringVersion===2){
+const links=await tx`select author_a,author_b from rankriot_similar_answers where game=${seq.game} and question_index=${seq.index}`;
+similarityCredit(s.options,tally,s.votes,links);
+for(const o of s.options){const t=tally[o.id];for(const score of [s.scores[o.author],s.byGame[seq.game][o.author]]){score.sum+=t.similarity;score.direct=(score.direct||0)+t.direct;score.similarity=(score.similarity||0)+t.similarity;}}
+}
 for(const o of s.options){s.scores[o.author].rounds++;s.byGame[seq.game][o.author].rounds++;}
 const prompts=s.questionText?[]:await tx`select prompt from rankriot_questions where game=${seq.game} and question_index=${seq.index}`;
 const ranked=s.options.map((o:any)=>({author:o.author,answer:o.text,...tally[o.id]}))
@@ -48,7 +56,7 @@ function savedGameSummary(row:any){const leaderboard=scoreboard(row.scores);retu
 async function next(tx:any,s:any){s.questionIndex++;if(s.questionIndex>=(s.mode==='both'?50:25)){s.stage='finished';s.finishedAt=Date.now();await archiveFinished(tx,s);return;}const seq=sequence(s);const answers=await source(tx,seq.game,seq.index);const prompts=await tx`select prompt from rankriot_questions where game=${seq.game} and question_index=${seq.index}`;s.questionText=prompts[0]?.prompt||'';const options=answers.map((r:any)=>({id:token().slice(0,12),author:r.author,text:r.answer}));for(let i=options.length-1;i>0;i--){const a=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[options[a],options[i]]=[options[i],options[a]];}s.options=options;s.votes={};s.round=null;s.openedAt=0;s.closesAt=0;if(options.length<4){s.stage='skipped';if(!Array.isArray(s.history))s.history=[];s.history.push({status:'skipped',game:seq.game,questionIndex:seq.index,number:seq.index+1,question:s.questionText,completedAt:new Date().toISOString(),votes:0,results:[]});return;}s.stage='question';s.openedAt=Date.now();s.closesAt=s.seconds===0?0:s.openedAt+s.seconds*1000;}
 function snapshot(s:any,isHost:boolean,player:any,now:number,questionText:string){const score=scoreboard(s.scores),seq=s.questionIndex>=0?sequence(s):null;const show=s.stage!=='question';const result:any={pin:s.pin,mode:s.mode,stage:s.stage,questionIndex:s.questionIndex,count:s.mode==='both'?50:25,seconds:s.seconds,openedAt:s.openedAt,closesAt:s.closesAt,players:s.players.map((p:any)=>p.name),voteCount:Object.keys(s.votes).length,serverNow:now,viewer:player?.name||null,voted:player?Boolean(s.votes[player.name]):false,picks:player?(s.votes[player.name]||[]):[],leaderboard:score,roster:MEMBERS};
 if(seq&&s.stage!=='finished'){result.game=seq.game;result.number=seq.index+1;result.question=questionText;result.options=s.options.map((o:any)=>({id:o.id,text:o.text,...(show?{author:o.author,tally:s.round?.totals[o.id]||{sum:0,first:0,second:0,third:0}}:{}),mine:Boolean(player&&o.author===player.name)}));}
-if(s.stage==='finished'){result.byGame={alex:scoreboard(s.byGame.alex),doron:scoreboard(s.byGame.doron)};result.awards=s.awards?.cards?s.awards:buildAwards(s.history||[],s.scores,s.mode);}return result;}
+if(s.stage==='finished'){result.byGame=byGameScores(s.byGame);result.awards=s.awards?.cards?s.awards:buildAwards(s.history||[],s.scores,s.mode);}return result;}
 async function perform(action:string,p:any){if(action==='ping'){const rows=await sql`select (select count(*)::int from rankriot_questions) as questions, (select count(*)::int from rankriot_answers) as answers`;return {connected:true,provider:'Supabase',questions:rows[0].questions,answers:rows[0].answers};}
 if(action==='fame'){return sql.begin(async(tx:any)=>{
   const cutoff=await tx`select value from rankriot_config where key='hall_of_fame_since'`;
@@ -62,14 +70,14 @@ if(action==='fame'){return sql.begin(async(tx:any)=>{
            r.item->>'question' as question,
            count(distinct h.pin)::int as game_count,
            count(*)::int as appearances,
-           sum((a.item->>'sum')::int)::int as points,
+           sum((a.item->>'sum')::numeric) as points,
            -- Normalize only the verified six-of-eight-player match for Hall of Fame comparisons.
            sum((a.item->>'sum')::numeric * case when h.pin='143043' and jsonb_array_length(h.players)=6 then 8.0/6.0 else 1 end) as adjusted_points,
            sum((a.item->>'first')::int)::int as first_votes,
            sum((a.item->>'second')::int)::int as second_votes,
            sum((a.item->>'third')::int)::int as third_votes,
            min((a.item->>'rank')::int)::int as best_rank,
-           max((a.item->>'sum')::int)::int as best_round_points
+           max((a.item->>'sum')::numeric) as best_round_points
     from rankriot_results h
     cross join lateral jsonb_array_elements(h.rounds) as r(item)
     cross join lateral jsonb_array_elements(coalesce(r.item->'results','[]'::jsonb)) as a(item)
@@ -95,7 +103,7 @@ if(action==='fame'){return sql.begin(async(tx:any)=>{
       cross join lateral jsonb_array_elements(coalesce(r.item->'results','[]'::jsonb)) a(item)
       where h.finished_at>=${since}::timestamptz and r.item->>'status'='scored'
     ), totals as (
-      select author, sum(raw_points)::int as actual_points, round(sum(adjusted_points),2) as adjusted_points,
+      select author, sum(raw_points) as actual_points, round(sum(adjusted_points),2) as adjusted_points,
              count(*)::int as answer_count, sum(first_votes)::int as first_votes,
              sum(second_votes)::int as second_votes, sum(third_votes)::int as third_votes,
              count(*) filter(where answer_rank=1 and raw_points>0)::int as top_answers,
@@ -105,13 +113,13 @@ if(action==='fame'){return sql.begin(async(tx:any)=>{
     ), best as (
       select distinct on(author) author,
              jsonb_build_object('answer',answer,'question',question,'game',game,
-               'questionIndex',question_index,'rawPoints',raw_points::int,
+               'questionIndex',question_index,'rawPoints',raw_points,
                'adjustedPoints',round(adjusted_points,2),'firstVotes',first_votes,'rank',answer_rank) as best_answer
       from scored
       order by author,adjusted_points desc,first_votes desc,raw_points desc,game asc,question_index asc
     ), by_game as (
       select author,jsonb_object_agg(game,jsonb_build_object('raw',raw_points,'adjusted',adjusted_points)) as by_game
-      from (select author,game,sum(raw_points)::int as raw_points,round(sum(adjusted_points),2) as adjusted_points
+      from (select author,game,sum(raw_points) as raw_points,round(sum(adjusted_points),2) as adjusted_points
             from scored group by author,game) g group by author
     )
     select t.*,best.best_answer,by_game.by_game from totals t
@@ -139,7 +147,7 @@ if(action==='public-result'){return sql.begin(async(tx:any)=>{
   const row=rows[0];
   return {pin:clean(row.pin),mode:row.mode,createdAt:row.created_at,finishedAt:row.finished_at,seconds:row.seconds_per_question,
     players:row.players,leaderboard:scoreboard(row.scores),
-    byGame:{alex:scoreboard(row.by_game?.alex||{}),doron:scoreboard(row.by_game?.doron||{})},
+    byGame:byGameScores(row.by_game),
     rounds:row.rounds,awards:row.awards?.cards?row.awards:buildAwards(row.rounds,row.scores,row.mode)};
 });}
 if(action==='history'){return sql.begin(async(tx:any)=>{
@@ -154,10 +162,10 @@ if(action==='result'){return sql.begin(async(tx:any)=>{
   const rows=await tx`select pin,mode,created_at,finished_at,seconds_per_question,players,scores,by_game,rounds,awards from rankriot_results where pin=${requested}`;
   requireTrue(rows.length,'Saved game not found.');
   const row=rows[0];
-  return {pin:clean(row.pin),mode:row.mode,createdAt:row.created_at,finishedAt:row.finished_at,seconds:row.seconds_per_question,players:row.players,leaderboard:scoreboard(row.scores),byGame:{alex:scoreboard(row.by_game?.alex||{}),doron:scoreboard(row.by_game?.doron||{})},rounds:row.rounds,awards:row.awards?.cards?row.awards:buildAwards(row.rounds,row.scores,row.mode)};
+  return {pin:clean(row.pin),mode:row.mode,createdAt:row.created_at,finishedAt:row.finished_at,seconds:row.seconds_per_question,players:row.players,leaderboard:scoreboard(row.scores),byGame:byGameScores(row.by_game),rounds:row.rounds,awards:row.awards?.cards?row.awards:buildAwards(row.rounds,row.scores,row.mode)};
 });}
 if(action==='setup')return sql.begin((tx:any)=>setup(tx,p.secret));
-if(action==='create'){return sql.begin(async(tx:any)=>{await authorize(tx,p.secret);const mode=clean(p.game).toLowerCase(),seconds=Number(p.seconds);requireTrue(['alex','doron','both'].includes(mode),'Select Alex, Doron, or both.');requireTrue(Number.isInteger(seconds)&&(seconds===0||(seconds>=15&&seconds<=120)),'Time must be unlimited or between 15 and 120 seconds.');const games=mode==='both'?['alex','doron']:[mode];for(const g of games){const count=await tx`select count(distinct author)::int as c from rankriot_answers where game=${g}`;requireTrue(count[0].c>=4,`${g} needs at least four authors.`);}let pin='';for(let attempts=0;attempts<20;attempts++){pin=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);const row=await tx`select pin from rankriot_rooms where pin=${pin}`;if(!row.length)break;pin='';}requireTrue(pin,'Could not allocate a unique PIN.');const s:any={pin,mode,seconds,stage:'lobby',questionIndex:-1,openedAt:0,closesAt:0,players:[],votes:{},options:[],round:null,scores:zero(),byGame:{alex:zero(),doron:zero()},finishedAt:0,history:[],questionText:''};await tx`insert into rankriot_rooms(pin,state) values (${pin},${tx.json(s)})`;return {pin};});}
+if(action==='create'){return sql.begin(async(tx:any)=>{await authorize(tx,p.secret);const mode=clean(p.game).toLowerCase(),seconds=Number(p.seconds);requireTrue([...GAMES,'both'].includes(mode),'Select a valid game.');requireTrue(Number.isInteger(seconds)&&(seconds===0||(seconds>=15&&seconds<=120)),'Time must be unlimited or between 15 and 120 seconds.');const games=mode==='both'?['alex','doron']:[mode];for(const g of games){const count=await tx`select count(distinct author)::int as c from rankriot_answers where game=${g}`;requireTrue(count[0].c>=4,`${g} needs at least four authors.`);if(['nora','mike'].includes(g)){const ready=await tx`select count(*)::int as c from (select question_index from rankriot_answers where game=${g} and length(trim(answer))>0 group by question_index having count(*)>=4) q`;requireTrue(ready[0].c===25,`${g} needs all 25 questions with at least four answers each.`);}}let pin='';for(let attempts=0;attempts<20;attempts++){pin=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);const row=await tx`select pin from rankriot_rooms where pin=${pin}`;if(!row.length)break;pin='';}requireTrue(pin,'Could not allocate a unique PIN.');const s:any={pin,mode,seconds,stage:'lobby',questionIndex:-1,openedAt:0,closesAt:0,players:[],votes:{},options:[],round:null,scores:zero(),byGame:Object.fromEntries(GAMES.map(g=>[g,zero()])),scoringVersion:2,finishedAt:0,history:[],questionText:''};await tx`insert into rankriot_rooms(pin,state) values (${pin},${tx.json(s)})`;return {pin};});}
 const pin=clean(p.pin);requireTrue(/^\d{6}$/.test(pin),'Enter a six-digit PIN.');
 return sql.begin(async(tx:any)=>{const found=await tx`select state from rankriot_rooms where pin=${pin} for update`;requireTrue(found.length,'Room not found. Check the PIN.');const s=found[0].state;const now=Date.now();let player=null;let modified=false;let result:any;
 if(action==='projector-access'){

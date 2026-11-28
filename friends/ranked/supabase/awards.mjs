@@ -7,7 +7,7 @@ export function buildAwards(rounds, scores, mode) {
   const expected = mode === 'both' ? 50 : 25;
   const valid = Array.isArray(rounds) && rounds.length === expected &&
     rounds.every(r => r && (r.status === 'scored' || r.status === 'skipped') &&
-      (r.game === 'alex' || r.game === 'doron') && Number.isInteger(r.questionIndex));
+      (['alex','doron','nora','mike'].includes(r.game)) && Number.isInteger(r.questionIndex));
   const keys = valid ? new Set(rounds.map(r => r.game + ':' + r.questionIndex)) : new Set();
   if (!valid || keys.size !== expected) {
     return { complete:false, cards:[], note:'This match does not have a complete question-by-question archive, so awards cannot be determined reliably.' };

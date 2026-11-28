@@ -25,3 +25,6 @@ The workbook exports were imported on deployment. Later edits in the original Go
 
 Players select their response author name; there is no full account authentication, so someone who joins first under another name can reserve it. Share PINs privately.
 The host key is stored in localStorage on the host's device and should not be used on public computers.
+## Additional subjects and shared scoring
+
+Nora and Mike are supported as separate 25-question modes; import their questions and answers privately using the existing tables. They require 25 questions with at least four nonempty answers each. Double feature remains Alex + Doron. New rooms use scoring version 2; existing rooms and archives retain their original scores. Each matching answer earns 66% of the other answer's direct points, rounded to the nearest 0.5 per source. Own ballots cannot earn indirect credit, transfers do not cascade, and actual rank-vote counts remain unchanged. Normalized identical answers match automatically; reviewed paraphrases are stored as ordered author pairs in the private `rankriot_similar_answers` table for the same game and question. Review and refresh these pairs when replacing answers. Archived tallies record direct, similarity, and transfers separately.

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#131029"><meta name="description" content="Live ranked-choice party quiz for the Alex and Doron forms.">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#131029"><meta name="description" content="Live ranked-choice party quiz for the friend group.">
 <title>Rank Riot | Live Friend Group Game</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
@@ -359,7 +359,7 @@ body {background:#19172a}
   <p class="tiny">The official track is downloaded with the site, plays in a seamless loop, and doesn't use YouTube. Your browser may require a click before sound starts.</p>
 </aside>
 <main id="app" aria-live="polite"><section class="shell"><div class="eyebrow">LIVE PARTY GAME / RANKED CHOICE</div><h1 class="display">RANK<br><i>RIOT.</i></h1><p class="lead">Loading...</p></section></main>
-<footer class="site-footer"><a href="../">← Friend Group Hub</a><span>Made for Alex &amp; Doron · 25 questions each · 3 / 2 / 1 points</span></footer>
+<footer class="site-footer"><a href="../">← Friend Group Hub</a><span>25 questions per subject · 3 / 2 / 1 points · 66% similarity credit</span></footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <button type="button" id="testToggle" class="test-corner" aria-label="Open offline Rank Riot test lab" aria-pressed="false" title="Preview all game features without changing real games">TEST</button>
 <script src="spooky-music.js"></script>
@@ -442,7 +442,7 @@ body {background:#19172a}
   }
   function header(title,subtitle=''){return `<div class="eyebrow">${esc(subtitle)}</div><h1 class="subhead">${esc(title)}</h1>`;}
   function button(label,action,cls='btn',extra=''){return `<button type="button" class="${cls}" data-action="${action}" ${extra}>${label}</button>`;}
-  function home(){return `<section class="shell hero-grid"><div><div class="eyebrow">THE ALEX + DORON EDITION / 2026</div><h1 class="display">RANK<br><i>RIOT.</i></h1><p class="lead">Six anonymous answers each round. Three ranked votes. One brutally competitive leaderboard. Your friends wrote the answers. You decide who wins.</p><div class="button-row">${button('JOIN A GAME ↗','view-join')}${button('HOST A GAME ↗','view-setup','btn alt')}${button('PAST GAMES ↗','history','btn ghost')}${button('HALL OF FAME ★','fame','btn ghost')}</div><p class="tiny" style="margin-top:30px">50 ORIGINAL PROMPTS · ALEX / DORON / DOUBLE FEATURE · LIVE ON EVERY PHONE</p></div><div class="orbit" aria-hidden="true"><strong>3<span style="color:white">/</span>2<span style="color:white">/</span>1</strong></div></section>`;}
+  function home(){return `<section class="shell hero-grid"><div><div class="eyebrow">THE FRIEND GROUP EDITION / 2026</div><h1 class="display">RANK<br><i>RIOT.</i></h1><p class="lead">Anonymous answers each round. Three ranked votes. One brutally competitive leaderboard. Your friends wrote the answers. You decide who wins.</p><div class="button-row">${button('JOIN A GAME ↗','view-join')}${button('HOST A GAME ↗','view-setup','btn alt')}${button('PAST GAMES ↗','history','btn ghost')}${button('HALL OF FAME ★','fame','btn ghost')}</div><p class="tiny" style="margin-top:30px">ALEX / DORON / NORA / MIKE · LIVE ON EVERY PHONE</p></div><div class="orbit" aria-hidden="true"><strong>3<span style="color:white">/</span>2<span style="color:white">/</span>1</strong></div></section>`;}
   function setupView(){
     const stats=state.setup;
     return `<section class="shell"><div class="meta-row"><div>${header('Host control room','MISSION CONTROL / SUPABASE')}</div>${button('← BACK','view-home','btn ghost small')}</div>
@@ -456,12 +456,12 @@ body {background:#19172a}
       <p class="tiny">Start the first question in an existing lobby right away. If the game is already running, this opens its host controls.</p>
       <p class="tiny">Your key is stored in this browser only. No Google Apps Script URL is required.</p></div>
       <div class="panel stack"><div class="eyebrow">NEW GAME</div>
-      <div class="field"><label for="gameMode">Game</label><select id="gameMode"><option value="alex">Alex · 25 questions</option><option value="doron">Doron · 25 questions</option><option value="both">Double feature · 50 questions</option></select></div>
+      <div class="field"><label for="gameMode">Game</label><select id="gameMode"><option value="alex">Alex · 25 questions</option><option value="doron">Doron · 25 questions</option><option value="both">Alex + Doron · 50 questions</option><option value="nora">Nora · 25 questions</option><option value="mike">Mike · 25 questions</option></select></div>
       <div class="field"><label for="duration">Voting time per question</label><select id="duration"><option value="0">No time limit · reveal after everyone votes</option><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option></select></div>
       ${button('CREATE LIVE ROOM ↗','create','btn full')}
       <p class="tiny">Answer writers earn 3/2/1 points for first, second, and third rankings. Self-voting is blocked. A round reveals immediately when every joined player votes. The host can reveal manually if needed.</p></div></div>
       <div class="panel" style="margin-top:20px"><div class="eyebrow">PRELOADED RESPONSES</div>
-      ${stats?`<div class="two-col" style="margin-top:18px">${['alex','doron'].map(game=>{const d=stats.games[game];return `<div><h2>${game==='alex'?'Alex':'Doron'} · ${d.perQuestion.filter(n=>n>=4).length}/25 playable</h2><p class="copy">${d.authors.join(', ')}</p><p class="tiny">${d.perQuestion.reduce((a,b)=>a+b,0)} submitted answers.</p></div>`}).join('')}</div>`:'<p class="copy">The two uploaded response spreadsheets have been imported into the private game database. Verify host access to inspect all 50 rounds.</p>'}
+      ${stats?`<div class="two-col" style="margin-top:18px">${['alex','doron','nora','mike'].filter(game=>stats.games[game]).map(game=>{const d=stats.games[game];return `<div><h2>${game[0].toUpperCase()+game.slice(1)} · ${d.perQuestion.filter(n=>n>=4).length}/25 playable</h2><p class="copy">${d.authors.join(', ')}</p><p class="tiny">${d.perQuestion.reduce((a,b)=>a+b,0)} submitted answers.</p></div>`}).join('')}</div>`:'<p class="copy">Verify host access to inspect answer-set readiness. Nora and Mike become playable once all 25 questions have at least four answers.</p>'}
       <p class="tiny">The original Excel submissions are the preloaded snapshot. New Google Forms submissions are not continuously synchronized until an additional Sheets integration is configured.</p></div></section>`;
   }
   function joinView(){return `<section class="shell narrow"><div class="meta-row">${header('Enter the arena','JOIN / LIVE GAME')}${button('← HOME','view-home','btn ghost small')}</div><div class="panel stack"><div class="field"><label for="pinInput">Six-digit game PIN</label><input id="pinInput" inputmode="numeric" maxlength="6" pattern="[0-9]*" autocomplete="off" style="font-size:2.8rem;font-family:var(--mono);text-align:center;letter-spacing:.13em" value="${esc(state.pin)}" placeholder="000000"></div><div class="field"><label for="playerName">Which response is yours?</label><select id="playerName"><option value="">Choose your name</option>${PEOPLE.map(name=>`<option ${state.name===name?'selected':''}>${name}</option>`).join('')}</select></div>${button('JOIN ROOM ↗','join','btn full')}<p class="tiny">You will see everyone’s answers, but you cannot rank your own. Pick your favorite three in order.</p></div></section>`;}
@@ -520,7 +520,7 @@ body {background:#19172a}
           <div class="podium-rank">#${o.place}</div>
           <div class="podium-answer">${esc(o.text)}</div>
           <div class="podium-author">BY ${esc(o.author||'Unknown')}</div>
-          <div class="podium-score">${tally.sum} <small>PTS</small></div>
+          <div class="podium-score">${tally.sum} <small>PTS</small>${tally.similarity?`<small style="display:block">${tally.direct} direct + ${tally.similarity} shared</small>`:''}</div>
           <div class="podium-votes"><span>${tally.first} first</span><span>${tally.second} second</span><span>${tally.third} third</span></div>
         </div>
         <div class="podium-base"><span class="podium-base-icon">${topRow?icons[o.ordinal-1]||'★':'◆'}</span><strong>${o.place}</strong></div>
@@ -543,7 +543,7 @@ body {background:#19172a}
       <div class="podium-next">${state.view==='host'?hostActions(s):'<p class="tiny">Waiting for leaderboard…</p>'}</div>
     </section>`;
   }
-  function scoresBoard(scores){const top=Math.max(1,...scores.map(s=>s.sum));return `<div class="scoreboard">${scores.map((p,i)=>`<div class="score-row scoreboard-entry ${state.overtakes?.has(p.name)&&['host','player'].includes(state.view)?'overtake-row':''}" style="--entry-delay:${(i*.11).toFixed(2)}s"><div class="score-rank">${i+1}</div><div class="score-name">${esc(p.name)}${state.overtakes?.has(p.name)&&['host','player'].includes(state.view)?' <span class="up-arrow">▲ UP</span>':''}</div><div class="score-bar"><span style="width:${Math.max(0,p.sum/top*100).toFixed(2)}%"></span></div><div class="score-value"><strong class="animated-score" data-score="${p.sum}">${p.sum}</strong><span>PTS</span></div><div class="score-sub">${p.average.toFixed(2)} avg pts/answer · ${p.rounds} scored rounds · ${p.first} first-place votes</div></div>`).join('')}</div>`;}
+  function scoresBoard(scores){const top=Math.max(1,...scores.map(s=>s.sum));return `<div class="scoreboard">${scores.map((p,i)=>`<div class="score-row scoreboard-entry ${state.overtakes?.has(p.name)&&['host','player'].includes(state.view)?'overtake-row':''}" style="--entry-delay:${(i*.11).toFixed(2)}s"><div class="score-rank">${i+1}</div><div class="score-name">${esc(p.name)}${state.overtakes?.has(p.name)&&['host','player'].includes(state.view)?' <span class="up-arrow">▲ UP</span>':''}</div><div class="score-bar"><span style="width:${Math.max(0,p.sum/top*100).toFixed(2)}%"></span></div><div class="score-value"><strong class="animated-score" data-score="${p.sum}">${p.sum}</strong><span>PTS</span></div><div class="score-sub">${p.average.toFixed(2)} avg pts/answer · ${p.rounds} scored rounds · ${p.first} first-place votes${p.similarity?` · ${p.similarity} shared points`:''}</div></div>`).join('')}</div>`;}
   function boardView(s){return `<section class="shell"><div class="eyebrow">RANKINGS / AFTER ${esc(s.game.toUpperCase())} QUESTION ${s.number}</div><h1 class="subhead">THE LEADERBOARD<span style="color:var(--green)">.</span></h1><p class="copy">Ranked by total points. First-place votes break ties. Average points per answer is shown below.</p>${s.leaderboard.length>1&&s.leaderboard[0].sum-s.leaderboard[1].sum<=3?`<div class="clutch-alert">⚡ CLUTCH ROUND · ONLY ${s.leaderboard[0].sum-s.leaderboard[1].sum} POINTS SEPARATE THE TOP TWO</div>`:''}${scoresBoard(s.leaderboard)}<div class="center" style="margin-top:30px">${state.view==='host'?hostActions(s):'<p class="copy">Next round starting when the host is ready…</p>'}</div></section>`;}
   function postgameAwardsPanel(awards,compact=false){
     const cardList=Array.isArray(awards?.cards)?awards.cards:[];
@@ -613,7 +613,7 @@ body {background:#19172a}
     const adjustedTotal=people.reduce((t,p)=>t+num(p.adjusted_points),0);
     const cards=ranked.map((p,i)=>{
       const best=p.best_answer||null,by=p.by_game||{};
-      const breakdown=['alex','doron'].filter(game=>by[game]).map(game=>`<span>${esc(game.toUpperCase())} QUESTIONS · <b>${format(by[game].adjusted)} adjusted</b> / ${format(by[game].raw)} actual</span>`).join('');
+      const breakdown=['alex','doron','nora','mike'].filter(game=>by[game]).map(game=>`<span>${esc(game.toUpperCase())} QUESTIONS · <b>${format(by[game].adjusted)} adjusted</b> / ${format(by[game].raw)} actual</span>`).join('');
       const bestBlock=best?`<div class='player-board-best'><div class='eyebrow'>HIGHEST-SCORING ANSWER · ${esc(String(best.game||'').toUpperCase())} Q${Number(best.questionIndex)+1} · RANK #${esc(best.rank)}</div><blockquote>${esc(best.answer)}</blockquote><div class='tiny'>${esc(best.question||'')} · ${format(best.adjustedPoints)} adjusted / ${format(best.rawPoints)} actual points · ${esc(best.firstVotes)} first-place votes</div></div>`:'';
       return `<article class='player-board-card'><div class='player-board-top'><span class='player-board-place'>#${i+1}</span><strong class='player-board-name'>${esc(p.author)}</strong><div class='player-board-points adjusted'><strong>${format(p.adjusted_points)}</strong><span>ADJUSTED POINTS</span></div><div class='player-board-points raw'><strong>${format(p.actual_points)}</strong><span>ACTUAL POINTS</span></div></div><div class='player-board-stats'><span><b>${esc(p.answer_count)}</b> answers</span><span><b>${esc(p.top_answers)}</b> top-ranked answers</span><span><b>${esc(p.first_votes)}</b> 1st-place votes</span><span><b>${format(p.avg_adjusted_per_answer)}</b> adjusted pts / answer</span><span><b>${esc(p.games)}</b> archived matches</span></div>${bestBlock}<div class='player-board-games'>${breakdown}</div></article>`;
     }).join('');
@@ -634,7 +634,7 @@ body {background:#19172a}
       <p class="copy">The most successful responses from completed Rank Riot games, ranked by earned points. Self-votes never count. Results and first-place votes accumulate across games. The completed 6/8-player match is normalized to 8/8 for points (×1.333); raw scores and vote counts are preserved.</p><div class="fame-public-link">${button('BROWSE ALL QUESTIONS, RESULTS & AWARDS ↗','public-games','btn alt')}</div>
       ${playerFameView(data)}
       <h2 class="subhead" style="margin-top:42px">INDIVIDUAL ANSWER HALL OF FAME</h2>
-      <div class="fame-controls"><div class="field"><label for="fameFilter">Questions about</label><select id="fameFilter"><option value="all" ${state.fameGame==='all'?'selected':''}>Both games</option><option value="alex" ${state.fameGame==='alex'?'selected':''}>Alex</option><option value="doron" ${state.fameGame==='doron'?'selected':''}>Doron</option></select></div>
+      <div class="fame-controls"><div class="field"><label for="fameFilter">Questions about</label><select id="fameFilter"><option value="all" ${state.fameGame==='all'?'selected':''}>All games</option><option value="alex" ${state.fameGame==='alex'?'selected':''}>Alex</option><option value="doron" ${state.fameGame==='doron'?'selected':''}>Doron</option><option value="nora" ${state.fameGame==='nora'?'selected':''}>Nora</option><option value="mike" ${state.fameGame==='mike'?'selected':''}>Mike</option></select></div>
         <div class="field"><label for="fameSort">Rank by</label><select id="fameSort"><option value="points" ${state.fameSort==='points'?'selected':''}>Total points</option><option value="first" ${state.fameSort==='first'?'selected':''}>First-place votes</option><option value="average" ${state.fameSort==='average'?'selected':''}>Average points per appearance</option></select></div>
         <div class="fame-counter"><strong>${winners.length}</strong><span>ENTRIES · ${data.savedGames} COMPLETED GAMES</span></div>
       </div>
@@ -762,7 +762,7 @@ body {background:#19172a}
     const nodes=app.querySelectorAll('.animated-score');if(!nodes.length)return;
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const duration=850,start=performance.now();
-    function tick(now){const p=Math.min(1,(now-start)/duration);const eased=1-Math.pow(1-p,3);nodes.forEach(node=>{if(!node.isConnected)return;node.textContent=String(Math.round(Number(node.dataset.score||0)*eased));});if(p<1&&[...nodes].some(n=>n.isConnected))requestAnimationFrame(tick);}
+    function tick(now){const p=Math.min(1,(now-start)/duration);const eased=1-Math.pow(1-p,3);nodes.forEach(node=>{if(!node.isConnected)return;node.textContent=String(Math.round(Number(node.dataset.score||0)*eased*2)/2);});if(p<1&&[...nodes].some(n=>n.isConnected))requestAnimationFrame(tick);}
     requestAnimationFrame(tick);
   }
   function updateTimer(){if(testLab?.open)return;const s=state.snapshot;if(!s||s.stage!=='question'||s.seconds===0)return;const remaining=Math.max(0, s.closesAt - (Date.now()- (state.clientClockSkew||0)));
