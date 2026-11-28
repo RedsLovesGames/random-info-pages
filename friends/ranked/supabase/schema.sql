@@ -14,7 +14,7 @@ revoke all on public.rankriot_config,public.rankriot_questions,public.rankriot_a
 -- Archives contain player display names and round tallies, never join credentials.
 create table if not exists public.rankriot_results (
   pin char(6) primary key,
-  mode text not null check (mode in ('alex','doron','both','nora','mike')),
+  mode text not null check (mode in ('alex','doron','both','nora','mike','nora-mike')),
   created_at timestamptz not null,
   finished_at timestamptz not null,
   seconds_per_question integer not null,

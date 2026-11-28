@@ -466,3 +466,15 @@ test('live roster supports Cade and preserves existing room rosters',()=>{
   assert.match(source,/roomRoster\(s\)\.includes\(name\)/);
   assert.match(html,/const PEOPLE = \['Tommy','Mike','Jack','Ethan','Rita','Nora','Alex','Doron','Cade'\]/);
 });
+
+
+test('Nora and Mike double feature is supported across archive, backend and UI',()=>{
+  const source=fs.readFileSync(path.join(dir,'supabase/index.ts'),'utf8');
+  const schema=fs.readFileSync(path.join(dir,'supabase/schema.sql'),'utf8');
+  const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+  assert.ok(source.includes("mode==='nora-mike'?['nora','mike']"));
+  assert.ok(source.includes('modeGames(s.mode).length*25'));
+  assert.ok(schema.includes("'nora-mike'"));
+  assert.ok(html.includes('value="nora-mike"'));
+  assert.ok(html.includes('combinedBoards(r,25)'));
+});

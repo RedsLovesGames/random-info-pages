@@ -456,7 +456,7 @@ body {background:#19172a}
       <p class="tiny">Start the first question in an existing lobby right away. If the game is already running, this opens its host controls.</p>
       <p class="tiny">Your key is stored in this browser only. No Google Apps Script URL is required.</p></div>
       <div class="panel stack"><div class="eyebrow">NEW GAME</div>
-      <div class="field"><label for="gameMode">Game</label><select id="gameMode"><option value="alex">Alex · 25 questions</option><option value="doron">Doron · 25 questions</option><option value="both">Alex + Doron · 50 questions</option><option value="nora">Nora · 25 questions</option><option value="mike">Mike · 25 questions</option></select></div>
+      <div class="field"><label for="gameMode">Game</label><select id="gameMode"><option value="alex">Alex · 25 questions</option><option value="doron">Doron · 25 questions</option><option value="both">Alex + Doron · 50 questions</option><option value="nora">Nora · 25 questions</option><option value="mike">Mike · 25 questions</option><option value="nora-mike">Nora + Mike · 50 questions</option></select></div>
       <div class="field"><label for="duration">Voting time per question</label><select id="duration"><option value="0">No time limit · reveal after everyone votes</option><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option></select></div>
       ${button('CREATE LIVE ROOM ↗','create','btn full')}
       <p class="tiny">Answer writers earn 3/2/1 points for first, second, and third rankings. Self-voting is blocked. A round reveals immediately when every joined player votes. The host can reveal manually if needed.</p></div></div>
@@ -562,7 +562,8 @@ body {background:#19172a}
       </article>`).join('')}</div>
     </section>`;
   }
-  function finalView(s){const win=s.leaderboard[0];return `<section class="shell"><div class="center"><div class="eyebrow">COMPETITION COMPLETE / ${esc(s.mode.toUpperCase())}</div><div class="flair" style="font-size:7rem">★</div><h1 class="reveal-hero" style="font-size:clamp(3.4rem,8vw,8rem)">${esc(win.name)} WINS.</h1><p class="lead" style="margin:auto">${win.sum} total points · ${win.average.toFixed(2)} avg points per answer. The crowd has spoken.</p></div><h2 class="subhead" style="margin-top:55px">Final standings</h2>${scoresBoard(s.leaderboard)}${s.mode==='both'?`<div class="two-col" style="margin-top:30px"><div class="panel"><h2>Alex champion: ${esc(s.byGame.alex[0].name)}</h2>${scoresBoard(s.byGame.alex)}</div><div class="panel"><h2>Doron champion: ${esc(s.byGame.doron[0].name)}</h2>${scoresBoard(s.byGame.doron)}</div></div>`:''}${postgameAwardsPanel(s.awards)}<div class="center" style="margin-top:30px">${state.view==='host'?`${button('VIEW QUESTION RANKINGS ↗','open-finished-result','btn')}${button('HALL OF FAME ★','fame','btn ghost')}${button('PLAY AGAIN ↗','view-setup','btn alt')}`:button('BACK TO HOME','view-home')}</div></section>`;}
+  function combinedBoards(s,margin){const games=s.mode==='both'?['alex','doron']:s.mode==='nora-mike'?['nora','mike']:[];return games.length?`<div class="two-col" style="margin-top:${margin}px">${games.map(game=>`<div class="panel"><h2>${game[0].toUpperCase()+game.slice(1)} leaderboard</h2>${scoresBoard(s.byGame?.[game]||[])}</div>`).join('')}</div>`:'';}
+  function finalView(s){const win=s.leaderboard[0];return `<section class="shell"><div class="center"><div class="eyebrow">COMPETITION COMPLETE / ${esc(s.mode.toUpperCase())}</div><div class="flair" style="font-size:7rem">★</div><h1 class="reveal-hero" style="font-size:clamp(3.4rem,8vw,8rem)">${esc(win.name)} WINS.</h1><p class="lead" style="margin:auto">${win.sum} total points · ${win.average.toFixed(2)} avg points per answer. The crowd has spoken.</p></div><h2 class="subhead" style="margin-top:55px">Final standings</h2>${scoresBoard(s.leaderboard)}${combinedBoards(s,30)}${postgameAwardsPanel(s.awards)}<div class="center" style="margin-top:30px">${state.view==='host'?`${button('VIEW QUESTION RANKINGS ↗','open-finished-result','btn')}${button('HALL OF FAME ★','fame','btn ghost')}${button('PLAY AGAIN ↗','view-setup','btn alt')}`:button('BACK TO HOME','view-home')}</div></section>`;}
 
   function projectorUrl(key){
     const u=new URL(window.location.href);u.search='';u.hash='';
@@ -672,7 +673,7 @@ body {background:#19172a}
         <h2>${esc(r.leaderboard?.[0]?.name||'No winner')} · ${esc(r.leaderboard?.[0]?.sum||0)} points</h2>
         <p class="tiny">${(r.players||[]).map(esc).join(', ')} · ${rounds.length} recorded questions</p></div>
       <h2 class="subhead" style="margin-top:36px">Final leaderboard</h2>${scoresBoard(r.leaderboard||[])}
-      ${r.mode==='both'?`<div class="two-col" style="margin-top:25px"><div class="panel"><h2>Alex leaderboard</h2>${scoresBoard(r.byGame?.alex||[])}</div><div class="panel"><h2>Doron leaderboard</h2>${scoresBoard(r.byGame?.doron||[])}</div></div>`:''}
+      ${combinedBoards(r,25)}
       ${postgameAwardsPanel(r.awards)}
       <h2 class="subhead" style="margin-top:38px">All questions and answers</h2>
       <p class="copy">Every answer is listed by its question rank, author, total points, and first-, second-, and third-place votes. Individual voters are not identified.</p>
@@ -719,7 +720,7 @@ body {background:#19172a}
         <p class="tiny">Played by ${r.players?.map(esc).join(', ')||'no players'} · ${r.seconds===0?'No time limit':r.seconds+' seconds per question'} · Room PIN ${esc(r.pin)}</p>
       </div>
       <h2 class="subhead" style="margin-top:42px">Final standings</h2>${scoresBoard(r.leaderboard)}
-      ${r.mode==='both'?`<div class="two-col" style="margin-top:26px"><div class="panel"><h2>Alex standings</h2>${scoresBoard(r.byGame.alex)}</div><div class="panel"><h2>Doron standings</h2>${scoresBoard(r.byGame.doron)}</div></div>`:''}
+      ${combinedBoards(r,26)}
       ${postgameAwardsPanel(r.awards)}<div class="meta-row" style="margin-top:45px"><div><div class="eyebrow">QUESTION-BY-QUESTION ARCHIVE</div><h2 class="subhead" style="margin:8px 0">Answer rankings</h2></div>${button('EXPORT RESULTS JSON ↓','export-result','btn alt small')}</div>
       ${rounds.length?`
         ${rounds.some(round=>round.recovered)?'<div class="empty" style="margin:10px 0 18px">Partial historical recovery. Only the last question could be recovered from this older game. Earlier question rankings were never saved.</div>':''}
