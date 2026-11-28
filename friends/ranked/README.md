@@ -31,4 +31,4 @@ Nora and Mike are supported as separate 25-question modes; import their question
 
 Nora and Mike's PDF exports were imported with eight respondents (200 answers each). Cade is available in newly created rooms; existing rooms keep their original roster. New rooms permit nine participants, and subject modes do not fabricate responses for participants who did not submit the original forms. Answer text and reviewed pairs stay in the private database.
 
-Nora + Mike mode runs 25 Nora rounds followed by 25 Mike rounds. Final standings and saved archives include separate subject leaderboards.
+Mike → Nora mode runs 25 Mike rounds, a host-controlled halftime results screen, then 25 Nora rounds. Points carry over. Final standings and saved archives include separate subject leaderboards. Legacy room order is preserved.
