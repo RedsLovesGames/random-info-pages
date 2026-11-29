@@ -500,3 +500,19 @@ test('Mike first, then exactly one host-controlled intermission, then Nora',()=>
   assert.match(app,/case'intermission':content=intermissionView\(s\)/);
   assert.match(app,/if\(s.stage==='intermission'\)return intermissionView\(s,true,label\)/);
 });
+
+
+test('eight-answer rounds render all voting cards and podium entries with assigned colors',()=>{
+  assert.match(css,/\.answer:nth-child\(8\)\{--c:/);
+  assert.match(css,/\.podium-small:nth-child\(5\)\{--podium-color:/);
+  assert.match(css,/\.podium-bottom-five\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(css,/\.tv-color-7\{background:/);
+  assert.ok(app.includes('tv-color-${i%8}'));
+  const a=app.indexOf('  function podiumRanks(s){'),b=app.indexOf('  function reveal(s){',a);
+  const podium=vm.runInNewContext(app.slice(a,b)+'\nanswerPodium',{esc:String,state:{view:'player'}});
+  const options=Array.from({length:8},(_,i)=>({id:'id-'+i,author:'Author '+i,text:'Response '+i,tally:{sum:24-i*3,first:8-i,second:0,third:0}}));
+  const view=podium({options});assert.equal((view.match(/class="podium-entry/g)||[]).length,8);assert.match(view,/podium-bottom-five/);assert.match(view,/Response 7/);assert.match(view,/>#8</);
+  const c=app.indexOf('  function answerCards(s){'),d=app.indexOf('  function refreshRankSelection',c);
+  const cards=vm.runInNewContext(app.slice(c,d)+'\nanswerCards',{esc:String,state:{view:'player',rank:[]}});
+  const voteView=cards({options,stage:'question',voted:false});assert.equal((voteView.match(/data-action="pick"/g)||[]).length,8);assert.match(voteView,/Response 7/);assert.match(voteView,/ANSWER 8/);
+});
