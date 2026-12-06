@@ -262,6 +262,27 @@ test('duplicate-hero fight club includes every named player and isolates standar
   assert.ok(check.allNamed&&check.allDossiers);
   assert.match(check.overview,/4 of 4 matches/);
   assert.match(check.overview,/Zero deaths/);
-  assert.equal((check.overview.match(/class="battle"/g)||[]).length,4);
+  assert.equal((check.overview.match(/class="match-pick"/g)||[]).length,4);
+  assert.match(check.overview,/class="selected-match"/);
   assert.match(check.rivalries,/Nemesis matrix/);
+});
+
+test('Deadlock match workspace and four-section navigation preserve working analysis', () => {
+  const read=p=>readFileSync(new URL('../deadlock/'+p,import.meta.url),'utf8');
+  assert.equal((read('index.html').match(/data-tab="/g)||[]).length,4);
+  const input=JSON.parse(read('matches.json')),heroData=JSON.parse(read('heroes.json')),rankData=JSON.parse(read('counters.json')),names=JSON.parse(read('roster.json')),std=JSON.parse(read('standard.json'));
+  const script=read('app.js').replace(/init\(\);\s*$/,'');
+  const result=runInNewContext(script+`;db=input;heroes=heroData;ranked=rankData;roster=names;standard=std;const ms=games(),first=overview(ms);const latest=selectedMatch;selectedMatch=ms[0].id;const earlier=overview(ms);const p=playersPage(ms),r=rivalriesPage(ms),h=heroesPage(ms);heroView='draft';const d=heroesPage(ms);({latest,first,earlier,p,r,h,d,selected: selectedMatch,allProfiles:distinct(ms).every(id=>playerDossier(ms,id).includes(esc(account(id))))})`,{input,heroData,rankData,names,std,document:{getElementById:()=>({value:'duplicate'})}});
+  assert.equal(result.latest,149534429);
+  assert.equal(result.selected,149478285);
+  assert.notEqual(result.first,result.earlier);
+  assert.match(result.first,/33:51/);
+  assert.match(result.earlier,/21:22/);
+  assert.match(result.p,/class="playstyle-plot"/);
+  assert.match(result.p,/Head-to-head comparison/);
+  assert.match(result.r,/Nemesis matrix/);
+  assert.match(result.h,/Counter atlas/);
+  assert.match(result.d,/Draft lab/);
+  assert.ok(result.allProfiles);
+  assert.ok([result.first,result.earlier,result.p,result.r,result.h,result.d].every(x=>!x.includes('NaN')));
 });
