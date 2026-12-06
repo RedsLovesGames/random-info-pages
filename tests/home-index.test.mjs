@@ -241,3 +241,25 @@ test('Deadlock custom analysis is indexed and snapshot metrics are reproducible'
   assert.equal(check.even,0);
   assert.ok(!check.empty.includes('NaN'));
 });
+
+test('duplicate-hero fight club includes every named player and isolates standard benchmarks', () => {
+  const read=p=>readFileSync(new URL('../deadlock/'+p,import.meta.url),'utf8');
+  const subset={value:'duplicate'};
+  assert.match(read('index.html'), /id="subset" value="duplicate"/);
+  assert.match(read('index.html'), /\.\.\/design-system\/appearance\.js/);
+  const input=JSON.parse(read('matches.json')), heroData=JSON.parse(read('heroes.json')), rankData=JSON.parse(read('counters.json'));
+  const names=JSON.parse(read('roster.json')), std=JSON.parse(read('standard.json'));
+  const script=read('app.js').replace(/init\(\);\s*$/,'');
+  const check=runInNewContext(script+`;db=input;heroes=heroData;ranked=rankData;roster=names;standard=std;
+    const ms=games(),ids=distinct(ms),perfect=expandedStats(rowsFor(ms,466310375));
+    ({games:ms.length,players:ids.length,perfect,allNamed:ids.every(id=>roster[id]&&standardRow(id)),allDossiers:ids.every(id=>playerDossier(ms,id).includes(esc(account(id)))&&!playerDossier(ms,id).includes('NaN')),rivalries:rivalriesPage(ms),overview:overview(ms)})`,{input,heroData,rankData,names,std,document:{getElementById:()=>subset}});
+  assert.equal(check.games,4);
+  assert.equal(check.players,9);
+  assert.equal(check.perfect.k,47);
+  assert.equal(check.perfect.d,0);
+  assert.equal(check.perfect.a,18);
+  assert.equal(check.perfect.clean,3);
+  assert.ok(check.allNamed&&check.allDossiers);
+  assert.match(check.overview,/Underdog wins/);
+  assert.match(check.rivalries,/Nemesis matrix/);
+});
