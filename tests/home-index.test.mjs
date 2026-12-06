@@ -220,3 +220,24 @@ test('StereoLab sketcher is registered and has independent mobile drawing code',
   assert.doesNotThrow(()=>new Script(sketch));
   assert.doesNotThrow(()=>new Script(app));
 });
+
+test('Deadlock custom analysis is indexed and snapshot metrics are reproducible', () => {
+  assert.ok(projects.some(p=>p.p==='./deadlock/' && !p.a));
+  const read=p=>readFileSync(new URL('../deadlock/'+p,import.meta.url),'utf8');
+  const db=JSON.parse(read('matches.json'));
+  const heroes=JSON.parse(read('heroes.json'));
+  const ranked=JSON.parse(read('counters.json'));
+  assert.equal(db.matches.length,9);
+  assert.equal(ranked.rows.length,1892);
+  assert.ok(ranked.rows.every(r=>r[2]>=500&&r[3]>=0&&r[3]<=r[2]));
+  const subset={value:'all'};
+  const script=read('app.js').replace(/init\(\);\s*$/,'');
+  const check=runInNewContext(script+`;db=input;heroes=heroData;ranked=rankData;const m=games();const s=summary(meRows(m));const rendered=[overview(m),matchLedger(m),playersPage(m),counterPage(m),draftPage()];document.getElementById('subset').value='even';const empty=overview(games());({s,rendered,empty,even:games().length})`,{input:db,heroData:heroes,rankData:ranked,document:{getElementById:()=>subset}});
+  assert.equal(check.s.w,7);
+  assert.equal(check.s.k,124);
+  assert.equal(check.s.d,56);
+  assert.equal(check.s.a,86);
+  assert.ok(check.rendered.every(s=>s.length>100));
+  assert.equal(check.even,0);
+  assert.ok(!check.empty.includes('NaN'));
+});
