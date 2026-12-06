@@ -260,6 +260,8 @@ test('duplicate-hero fight club includes every named player and isolates standar
   assert.equal(check.perfect.a,18);
   assert.equal(check.perfect.clean,3);
   assert.ok(check.allNamed&&check.allDossiers);
-  assert.match(check.overview,/Underdog wins/);
+  assert.match(check.overview,/4 of 4 matches/);
+  assert.match(check.overview,/Zero deaths/);
+  assert.equal((check.overview.match(/class="battle"/g)||[]).length,4);
   assert.match(check.rivalries,/Nemesis matrix/);
 });
